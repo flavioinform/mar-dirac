@@ -1,574 +1,358 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mar de Dirac AR</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            overflow: hidden;
-            background: #000;
-        }
-        
-        #videoBackground {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
-            z-index: 0;
-            display: none;
-        }
-        
-        #container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 1;
-        }
-        
-        #ui {
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            padding: 20px;
-            border-radius: 10px;
-            color: white;
-            max-width: 320px;
-            z-index: 100;
-            backdrop-filter: blur(10px);
-        }
-        
-        h1 {
-            font-size: 22px;
-            margin-bottom: 10px;
-            color: #667eea;
-        }
-        
-        .info {
-            font-size: 11px;
-            line-height: 1.5;
-            margin-bottom: 12px;
-            color: #aaa;
-        }
-        
-        button {
-            width: 100%;
-            padding: 12px;
-            margin: 5px 0;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-            transition: all 0.3s;
-        }
-        
-        #startBtn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        
-        #startBtn:hover {
-            transform: translateY(-2px);
-        }
-        
-        #cameraBtn {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-        }
-        
-        #cameraBtn:hover {
-            transform: translateY(-2px);
-        }
-        
-        .legend {
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-            font-size: 11px;
-        }
-        
-        .legend-item {
-            display: flex;
-            align-items: center;
-            margin: 6px 0;
-        }
-        
-        .legend-color {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            margin-right: 8px;
-        }
-        
-        #qrOverlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.5);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 200;
-        }
-        
-        #qrScanner {
-            position: relative;
-            width: 300px;
-            height: 300px;
-            border: 3px solid #00ff00;
-            border-radius: 20px;
-            box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
-        }
-        
-        .corner {
-            position: absolute;
-            width: 40px;
-            height: 40px;
-            border: 4px solid #00ff00;
-        }
-        
-        .corner.tl { top: -3px; left: -3px; border-right: none; border-bottom: none; }
-        .corner.tr { top: -3px; right: -3px; border-left: none; border-bottom: none; }
-        .corner.bl { bottom: -3px; left: -3px; border-right: none; border-top: none; }
-        .corner.br { bottom: -3px; right: -3px; border-left: none; border-top: none; }
-        
-        #scanLine {
-            position: absolute;
-            width: 100%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, #00ff00, transparent);
-            animation: scan 2s linear infinite;
-        }
-        
-        @keyframes scan {
-            0% { top: 0; }
-            100% { top: 100%; }
-        }
-        
-        #qrText {
-            position: absolute;
-            bottom: -50px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: white;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        
-        .hidden {
-            display: none !important;
-        }
-        
-        #instructions {
-            background: rgba(102, 126, 234, 0.2);
-            border: 1px solid rgba(102, 126, 234, 0.5);
-            padding: 10px;
-            border-radius: 5px;
-            margin: 10px 0;
-            font-size: 11px;
-            color: #aaf;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Mar de Dirac AR</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif;
+      background:#000;
+      overflow:hidden;
+    }
+
+    /* Video/Canvas */
+    #videoBackground{
+      position:fixed; inset:0; width:100vw; height:100vh; object-fit:cover; z-index:0; display:none;
+    }
+    #container{
+      position:fixed; inset:0; width:100vw; height:100vh; z-index:1;
+    }
+
+    /* Panel UI */
+    #ui{
+      position:fixed; top:env(safe-area-inset-top, 16px); left:env(safe-area-inset-left, 16px);
+      width:320px; max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow:auto;
+      z-index:100;
+      background:rgba(0,0,0,.85);
+      color:#fff; padding:20px; border-radius:12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      transition: transform .28s ease, opacity .28s ease;
+    }
+    h1{ font-size:22px; margin-bottom:10px; color:#667eea; }
+    .info{ font-size:12px; line-height:1.5; margin-bottom:12px; color:#aaa; }
+    button{
+      width:100%; padding:12px; margin:6px 0; border:0; border-radius:8px;
+      cursor:pointer; font-weight:700; font-size:14px; transition:transform .2s ease, opacity .2s ease;
+    }
+    #startBtn{ background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:#fff; }
+    #startBtn:hover{ transform:translateY(-2px); }
+    #cameraBtn{ background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%); color:#fff; }
+    #cameraBtn:hover{ transform:translateY(-2px); }
+
+    .legend{ margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,.2); font-size:12px; }
+    .legend-item{ display:flex; align-items:center; gap:8px; margin:6px 0; }
+    .legend-color{ width:16px; height:16px; border-radius:50%; }
+
+    /* Overlay QR */
+    #qrOverlay{
+      position:fixed; inset:0; display:none; justify-content:center; align-items:center;
+      background:rgba(0,0,0,.5); z-index:200;
+    }
+    #qrScanner{
+      position:relative; width:300px; height:300px; border:3px solid #00ff00; border-radius:20px;
+      box-shadow:0 0 30px rgba(0,255,0,.5);
+    }
+    .corner{ position:absolute; width:40px; height:40px; border:4px solid #00ff00; }
+    .corner.tl{ top:-3px; left:-3px; border-right:none; border-bottom:none; }
+    .corner.tr{ top:-3px; right:-3px; border-left:none; border-bottom:none; }
+    .corner.bl{ bottom:-3px; left:-3px; border-right:none; border-top:none; }
+    .corner.br{ bottom:-3px; right:-3px; border-left:none; border-top:none; }
+    #scanLine{ position:absolute; left:0; width:100%; height:2px; background:linear-gradient(90deg,transparent,#00ff00,transparent); animation:scan 2s linear infinite; }
+    @keyframes scan{ 0%{ top:0; } 100%{ top:100%; } }
+    #qrText{ position:absolute; bottom:-50px; left:0; right:0; text-align:center; color:#fff; font-size:14px; font-weight:700; }
+
+    .hidden{ display:none !important; }
+
+    #instructions{
+      background:rgba(102,126,234,.18);
+      border:1px solid rgba(102,126,234,.45);
+      padding:10px; border-radius:8px; margin:10px 0; font-size:12px; color:#aaf;
+    }
+
+    /* FAB para mostrar/ocultar UI */
+    #toggleUI{
+      position:fixed;
+      right:env(safe-area-inset-right, 16px);
+      bottom:calc(16px + env(safe-area-inset-bottom));
+      z-index:150;
+      width:48px; height:48px; border-radius:50%;
+      border:0; background:rgba(0,0,0,.8); color:#fff; font-size:22px; line-height:48px;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow: 0 8px 20px rgba(0,0,0,.4);
+      transition: transform .2s ease, opacity .2s ease;
+    }
+    #toggleUI:active{ transform:scale(.95); }
+
+    /* Estado colapsado (mueve el panel fuera de pantalla) */
+    .collapsed #ui{ transform: translateX(-110%); opacity:.0; pointer-events:none; }
+    .collapsed #toggleUI{ opacity:.95; }
+
+    /* --- Responsive --- */
+    @media (max-width: 768px){
+      #ui{
+        width:min(88vw, 420px);
+        padding:14px;
+        border-radius:12px;
+        max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      }
+      h1{ font-size:18px; }
+      .info, #instructions, .legend{ font-size:11px; }
+      button{ padding:10px; font-size:13px; }
+      #qrScanner{ width:240px; height:240px; }
+    }
+
+    @media (max-width: 420px){
+      #ui{ width:92vw; }
+      #toggleUI{ width:44px; height:44px; font-size:20px; }
+    }
+  </style>
 </head>
-<body>
-    <video id="videoBackground" autoplay playsinline muted></video>
-    <div id="container"></div>
-    
-    <div id="qrOverlay">
-        <div id="qrScanner">
-            <div class="corner tl"></div>
-            <div class="corner tr"></div>
-            <div class="corner bl"></div>
-            <div class="corner br"></div>
-            <div id="scanLine"></div>
-            <div id="qrText">Escaneando código QR...</div>
-        </div>
+<body class="collapsed">
+  <video id="videoBackground" autoplay playsinline muted></video>
+  <div id="container"></div>
+
+  <!-- Overlay QR -->
+  <div id="qrOverlay">
+    <div id="qrScanner">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+      <div id="scanLine"></div>
+      <div id="qrText">Escaneando código QR...</div>
     </div>
-    
-    <div id="ui">
-        <h1>🌊 Mar de Dirac AR</h1>
-        <div class="info">
-            Realidad Aumentada del océano cuántico de electrones.
-        </div>
-        
-        <div id="instructions">
-            💡 <strong>Tip:</strong> Primero inicia la visualización 3D, luego opcionalmente activa la cámara para AR completo.
-        </div>
-        
-        <button id="startBtn">▶ Iniciar Visualización 3D</button>
-        <button id="cameraBtn" class="hidden">📷 Activar Cámara AR</button>
-        
-        <div class="legend hidden" id="legend">
-            <div class="legend-item">
-                <div class="legend-color" style="background: #00aaff;"></div>
-                <span>Electrones (E &lt; 0)</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #ff0088;"></div>
-                <span>Positrones (huecos)</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #ffff00;"></div>
-                <span>Fotones virtuales</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-color" style="background: #00ff00;"></div>
-                <span>Nivel de Fermi (E=0)</span>
-            </div>
-        </div>
+  </div>
+
+  <!-- Panel UI -->
+  <div id="ui" aria-live="polite">
+    <h1>🌊 Mar de Dirac AR</h1>
+    <div class="info">Realidad Aumentada del océano cuántico de electrones.</div>
+
+    <div id="instructions">
+      💡 <strong>Tip:</strong> Primero inicia la visualización 3D, luego (opcional) activa la cámara para AR completo.
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-        var scene, camera, renderer;
-        var electrons, positrons, photons, sea, fermiPlane;
-        var isRunning = false;
-        var time = 0;
-        var mouseX = 0;
-        var mouseY = 0;
-        var cameraStream = null;
-        var arActive = false;
+    <button id="startBtn">▶ Iniciar Visualización 3D</button>
+    <button id="cameraBtn" class="hidden">📷 Activar Cámara AR</button>
 
-        function initAR() {
-            scene = new THREE.Scene();
+    <div class="legend hidden" id="legend">
+      <div class="legend-item"><div class="legend-color" style="background:#00aaff;"></div><span>Electrones (E &lt; 0)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#ff0088;"></div><span>Positrones (huecos)</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#ffff00;"></div><span>Fotones virtuales</span></div>
+      <div class="legend-item"><div class="legend-color" style="background:#00ff00;"></div><span>Nivel de Fermi (E=0)</span></div>
+    </div>
+  </div>
 
-            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 3, 15);
-            camera.lookAt(0, 0, 0);
+  <!-- Botón flotante -->
+  <button id="toggleUI" aria-label="Mostrar/ocultar panel">☰</button>
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(window.devicePixelRatio);
-            renderer.setClearColor(0x000510, 1);
-            document.getElementById('container').appendChild(renderer.domElement);
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    let scene, camera, renderer;
+    let electrons, positrons, photons, sea, fermiPlane;
+    let isRunning = false, time = 0, mouseX = 0, mouseY = 0;
+    let cameraStream = null;
 
-            var ambientLight = new THREE.AmbientLight(0x666666);
-            scene.add(ambientLight);
+    const body = document.body;
+    const ui = document.getElementById('ui');
+    const toggleBtn = document.getElementById('toggleUI');
 
-            var pointLight1 = new THREE.PointLight(0x667eea, 1.5, 50);
-            pointLight1.position.set(10, 10, 10);
-            scene.add(pointLight1);
+    // En móvil, iniciamos colapsado (clase 'collapsed' ya está en <body>)
+    // En desktop, mostramos el panel
+    if (window.innerWidth >= 769) body.classList.remove('collapsed');
 
-            var pointLight2 = new THREE.PointLight(0xf5576c, 1.2, 50);
-            pointLight2.position.set(-10, 5, -10);
-            scene.add(pointLight2);
+    toggleBtn.addEventListener('click', () => {
+      body.classList.toggle('collapsed');
+    });
 
-            createDiracSea();
-            createElectronCloud();
-            createPositronCloud();
-            createPhotonCloud();
-            createFermiLevel();
-            createStars();
+    function initAR(){
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 3, 15);
+      camera.lookAt(0, 0, 0);
 
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('touchmove', onTouchMove);
-            window.addEventListener('resize', onResize);
+      renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x000510, 1);
+      document.getElementById('container').appendChild(renderer.domElement);
 
-            renderer.render(scene, camera);
-        }
+      const ambientLight = new THREE.AmbientLight(0x666666);
+      scene.add(ambientLight);
+      const pointLight1 = new THREE.PointLight(0x667eea, 1.5, 50); pointLight1.position.set(10,10,10); scene.add(pointLight1);
+      const pointLight2 = new THREE.PointLight(0xf5576c, 1.2, 50); pointLight2.position.set(-10,5,-10); scene.add(pointLight2);
 
-        function startCamera() {
-            navigator.mediaDevices.getUserMedia({ 
-                video: { 
-                    facingMode: 'environment'
-                } 
-            })
-            .then(function(stream) {
-                cameraStream = stream;
-                var video = document.getElementById('videoBackground');
-                video.srcObject = stream;
-                video.style.display = 'block';
-                video.play();
-                
-                renderer.setClearColor(0x000000, 0);
-                
-                document.getElementById('cameraBtn').textContent = '✓ Cámara Activa';
-                document.getElementById('cameraBtn').style.background = '#00aa00';
-                
-                showQRScanner();
-            })
-            .catch(function(err) {
-                alert('No se pudo acceder a la cámara. Continuando con fondo negro.\n\nPara usar AR con cámara:\n1. Usa Chrome/Firefox\n2. Permite acceso a la cámara\n3. En móvil: usa HTTPS');
-                console.error('Error de cámara:', err);
-            });
-        }
+      createDiracSea(); createElectronCloud(); createPositronCloud(); createPhotonCloud(); createFermiLevel(); createStars();
 
-        function showQRScanner() {
-            document.getElementById('qrOverlay').style.display = 'flex';
-            
-            setTimeout(function() {
-                document.getElementById('qrText').textContent = '¡QR Detectado! ✓';
-                setTimeout(function() {
-                    hideQRScanner();
-                }, 1000);
-            }, 2000);
-        }
+      document.addEventListener('mousemove', onMouseMove, {passive:true});
+      document.addEventListener('touchmove', onTouchMove, {passive:false});
+      window.addEventListener('resize', onResize);
 
-        function hideQRScanner() {
-            document.getElementById('qrOverlay').style.display = 'none';
-        }
+      renderer.render(scene, camera);
+    }
 
-        function createDiracSea() {
-            var geometry = new THREE.PlaneGeometry(30, 30, 30, 30);
-            var material = new THREE.MeshPhongMaterial({
-                color: 0x0033aa,
-                wireframe: false,
-                transparent: true,
-                opacity: 0.5,
-                side: THREE.DoubleSide,
-                shininess: 50
-            });
-            
-            sea = new THREE.Mesh(geometry, material);
-            sea.rotation.x = -Math.PI / 2;
-            sea.position.y = -3;
-            scene.add(sea);
-        }
+    function startCamera(){
+      navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } })
+      .then(stream=>{
+        cameraStream = stream;
+        const video = document.getElementById('videoBackground');
+        video.srcObject = stream; video.style.display = 'block'; video.play();
+        renderer.setClearColor(0x000000, 0);
+        const cameraBtn = document.getElementById('cameraBtn');
+        cameraBtn.textContent = '✓ Cámara Activa';
+        cameraBtn.style.background = '#00aa00';
+        showQRScanner();
+      })
+      .catch(err=>{
+        alert('No se pudo acceder a la cámara. Continúa con fondo negro.\n\nPara AR con cámara:\n1) Usa Chrome/Firefox\n2) Permite la cámara\n3) En móvil: usa HTTPS');
+        console.error('Error de cámara:', err);
+      });
+    }
 
-        function createElectronCloud() {
-            var geometry = new THREE.BufferGeometry();
-            var positions = [];
-            var colors = [];
-            var i;
+    function showQRScanner(){
+      const o = document.getElementById('qrOverlay');
+      o.style.display = 'flex';
+      setTimeout(()=>{
+        document.getElementById('qrText').textContent = '¡QR Detectado! ✓';
+        setTimeout(()=>{ hideQRScanner(); }, 1000);
+      }, 2000);
+    }
+    function hideQRScanner(){ document.getElementById('qrOverlay').style.display='none'; }
 
-            for (i = 0; i < 800; i++) {
-                positions.push((Math.random() - 0.5) * 25);
-                positions.push(Math.random() * -6 - 1);
-                positions.push((Math.random() - 0.5) * 25);
-                colors.push(0);
-                colors.push(0.67);
-                colors.push(1);
-            }
+    function createDiracSea(){
+      const geometry = new THREE.PlaneGeometry(30,30,30,30);
+      const material = new THREE.MeshPhongMaterial({ color:0x0033aa, transparent:true, opacity:.5, side:THREE.DoubleSide, shininess:50 });
+      sea = new THREE.Mesh(geometry, material); sea.rotation.x = -Math.PI/2; sea.position.y = -3; scene.add(sea);
+    }
+    function createElectronCloud(){
+      const geometry = new THREE.BufferGeometry(); const positions=[]; const colors=[];
+      for (let i=0;i<800;i++){ positions.push((Math.random()-.5)*25, Math.random()*-6-1, (Math.random()-.5)*25); colors.push(0, .67, 1); }
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+      const material = new THREE.PointsMaterial({ size:.5, vertexColors:true, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, sizeAttenuation:true });
+      electrons = new THREE.Points(geometry, material); scene.add(electrons);
+    }
+    function createPositronCloud(){
+      const geometry = new THREE.BufferGeometry(); const positions=[]; const colors=[];
+      for (let i=0;i<60;i++){ positions.push((Math.random()-.5)*20, Math.random()*8-4, (Math.random()-.5)*20); colors.push(1,0,.53); }
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+      const material = new THREE.PointsMaterial({ size:.7, vertexColors:true, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, sizeAttenuation:true });
+      positrons = new THREE.Points(geometry, material); scene.add(positrons);
+    }
+    function createPhotonCloud(){
+      const geometry = new THREE.BufferGeometry(); const positions=[]; const colors=[];
+      for (let i=0;i<80;i++){ positions.push((Math.random()-.5)*22, Math.random()*10-5, (Math.random()-.5)*22); colors.push(1,1,0); }
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+      const material = new THREE.PointsMaterial({ size:.3, vertexColors:true, transparent:true, opacity:.8, blending:THREE.AdditiveBlending, sizeAttenuation:true });
+      photons = new THREE.Points(geometry, material); scene.add(photons);
+    }
+    function createFermiLevel(){
+      const geometry = new THREE.PlaneGeometry(25,25,1,1);
+      const material = new THREE.MeshBasicMaterial({ color:0x00ff00, transparent:true, opacity:.2, side:THREE.DoubleSide });
+      fermiPlane = new THREE.Mesh(geometry, material); fermiPlane.rotation.x = -Math.PI/2; fermiPlane.position.y = 0; scene.add(fermiPlane);
+      const edges = new THREE.EdgesGeometry(geometry);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color:0x00ff00 }));
+      line.rotation.x = -Math.PI/2; line.position.y = 0; scene.add(line);
+    }
+    function createStars(){
+      const geometry = new THREE.BufferGeometry(); const positions=[];
+      for (let i=0;i<300;i++) positions.push((Math.random()-.5)*100,(Math.random()-.5)*100,(Math.random()-.5)*100);
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+      const material = new THREE.PointsMaterial({ color:0xffffff, size:.15, transparent:true, opacity:.6 });
+      scene.add(new THREE.Points(geometry, material));
+    }
 
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    function animate(){
+      if (!isRunning) return;
+      time += .015;
 
-            var material = new THREE.PointsMaterial({
-                size: 0.5,
-                vertexColors: true,
-                transparent: true,
-                opacity: 0.9,
-                blending: THREE.AdditiveBlending,
-                sizeAttenuation: true
-            });
+      // Oleaje
+      const seaPos = sea.geometry.attributes.position;
+      for (let i=0;i<seaPos.count;i++){
+        const x = seaPos.getX(i), z = seaPos.getZ(i);
+        const y = Math.sin(x*.2 + time) * Math.cos(z*.2 + time*.8) * 1.5;
+        seaPos.setZ(i, y);
+      }
+      seaPos.needsUpdate = true;
 
-            electrons = new THREE.Points(geometry, material);
-            scene.add(electrons);
-        }
+      // Electrones
+      const electronPos = electrons.geometry.attributes.position;
+      for (let i=0;i<electronPos.count;i++){
+        let y = electronPos.getY(i);
+        y += Math.sin(time*2 + i*.1)*.015;
+        if (y > -1) y = -7; if (y < -7) y = -1;
+        electronPos.setY(i, y);
+      }
+      electronPos.needsUpdate = true;
 
-        function createPositronCloud() {
-            var geometry = new THREE.BufferGeometry();
-            var positions = [];
-            var colors = [];
-            var i;
+      // Positrones
+      positrons.rotation.y += .004;
+      const positronPos = positrons.geometry.attributes.position;
+      for (let i=0;i<positronPos.count;i++){
+        let y = positronPos.getY(i);
+        y += Math.cos(time + i)*.02;
+        if (y > 4) y = -4; if (y < -4) y = 4;
+        positronPos.setY(i, y);
+      }
+      positronPos.needsUpdate = true;
 
-            for (i = 0; i < 60; i++) {
-                positions.push((Math.random() - 0.5) * 20);
-                positions.push(Math.random() * 8 - 4);
-                positions.push((Math.random() - 0.5) * 20);
-                colors.push(1);
-                colors.push(0);
-                colors.push(0.53);
-            }
+      // Fotones / Fermi
+      photons.rotation.x += .002; photons.rotation.y += .003;
+      fermiPlane.position.y = Math.sin(time*.5)*.2;
 
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      camera.position.x += (mouseX*5 - camera.position.x)*.02;
+      camera.position.y += (-mouseY*5 + 3 - camera.position.y)*.02;
+      camera.lookAt(0,0,0);
 
-            var material = new THREE.PointsMaterial({
-                size: 0.7,
-                vertexColors: true,
-                transparent: true,
-                opacity: 0.95,
-                blending: THREE.AdditiveBlending,
-                sizeAttenuation: true
-            });
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
 
-            positrons = new THREE.Points(geometry, material);
-            scene.add(positrons);
-        }
+    function onMouseMove(e){
+      mouseX = (e.clientX / window.innerWidth)*2 - 1;
+      mouseY = -(e.clientY / window.innerHeight)*2 + 1;
+    }
+    function onTouchMove(e){
+      if (e.touches.length > 0){
+        e.preventDefault();
+        mouseX = (e.touches[0].clientX / window.innerWidth)*2 - 1;
+        mouseY = -(e.touches[0].clientY / window.innerHeight)*2 + 1;
+      }
+    }
+    function onResize(){
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
 
-        function createPhotonCloud() {
-            var geometry = new THREE.BufferGeometry();
-            var positions = [];
-            var colors = [];
-            var i;
+    // Botones
+    document.getElementById('startBtn').addEventListener('click', function(){
+      if (!isRunning){
+        if (!scene) initAR();
+        isRunning = true;
+        this.textContent = '⏸ Pausar';
+        document.getElementById('cameraBtn').classList.remove('hidden');
+        document.getElementById('legend').classList.remove('hidden');
+        // En móvil, ocultamos panel cuando arranca para ver la escena
+        if (window.innerWidth < 769) body.classList.add('collapsed');
+        showQRScanner();
+        animate();
+      } else {
+        isRunning = false;
+        this.textContent = '▶ Reanudar';
+      }
+    });
 
-            for (i = 0; i < 80; i++) {
-                positions.push((Math.random() - 0.5) * 22);
-                positions.push(Math.random() * 10 - 5);
-                positions.push((Math.random() - 0.5) * 22);
-                colors.push(1);
-                colors.push(1);
-                colors.push(0);
-            }
-
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-
-            var material = new THREE.PointsMaterial({
-                size: 0.3,
-                vertexColors: true,
-                transparent: true,
-                opacity: 0.8,
-                blending: THREE.AdditiveBlending,
-                sizeAttenuation: true
-            });
-
-            photons = new THREE.Points(geometry, material);
-            scene.add(photons);
-        }
-
-        function createFermiLevel() {
-            var geometry = new THREE.PlaneGeometry(25, 25, 1, 1);
-            var material = new THREE.MeshBasicMaterial({
-                color: 0x00ff00,
-                transparent: true,
-                opacity: 0.2,
-                side: THREE.DoubleSide,
-                wireframe: false
-            });
-            
-            fermiPlane = new THREE.Mesh(geometry, material);
-            fermiPlane.rotation.x = -Math.PI / 2;
-            fermiPlane.position.y = 0;
-            scene.add(fermiPlane);
-
-            var edges = new THREE.EdgesGeometry(geometry);
-            var line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 2 }));
-            line.rotation.x = -Math.PI / 2;
-            line.position.y = 0;
-            scene.add(line);
-        }
-
-        function createStars() {
-            var geometry = new THREE.BufferGeometry();
-            var positions = [];
-            var i;
-
-            for (i = 0; i < 300; i++) {
-                positions.push((Math.random() - 0.5) * 100);
-                positions.push((Math.random() - 0.5) * 100);
-                positions.push((Math.random() - 0.5) * 100);
-            }
-
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-
-            var material = new THREE.PointsMaterial({
-                color: 0xffffff,
-                size: 0.15,
-                transparent: true,
-                opacity: 0.6
-            });
-
-            var stars = new THREE.Points(geometry, material);
-            scene.add(stars);
-        }
-
-        function animate() {
-            if (!isRunning) return;
-
-            time += 0.015;
-
-            var seaPos = sea.geometry.attributes.position;
-            var i, x, z, y;
-            
-            for (i = 0; i < seaPos.count; i++) {
-                x = seaPos.getX(i);
-                z = seaPos.getZ(i);
-                y = Math.sin(x * 0.2 + time) * Math.cos(z * 0.2 + time * 0.8) * 1.5;
-                seaPos.setZ(i, y);
-            }
-            seaPos.needsUpdate = true;
-
-            var electronPos = electrons.geometry.attributes.position;
-            for (i = 0; i < electronPos.count; i++) {
-                y = electronPos.getY(i);
-                y += Math.sin(time * 2 + i * 0.1) * 0.015;
-                if (y > -1) y = -7;
-                if (y < -7) y = -1;
-                electronPos.setY(i, y);
-            }
-            electronPos.needsUpdate = true;
-
-            positrons.rotation.y += 0.004;
-            var positronPos = positrons.geometry.attributes.position;
-            for (i = 0; i < positronPos.count; i++) {
-                y = positronPos.getY(i);
-                y += Math.cos(time + i) * 0.02;
-                if (y > 4) y = -4;
-                if (y < -4) y = 4;
-                positronPos.setY(i, y);
-            }
-            positronPos.needsUpdate = true;
-
-            photons.rotation.x += 0.002;
-            photons.rotation.y += 0.003;
-
-            fermiPlane.position.y = Math.sin(time * 0.5) * 0.2;
-
-            camera.position.x += (mouseX * 5 - camera.position.x) * 0.02;
-            camera.position.y += (-mouseY * 5 + 3 - camera.position.y) * 0.02;
-            camera.lookAt(0, 0, 0);
-
-            renderer.render(scene, camera);
-            requestAnimationFrame(animate);
-        }
-
-        function onMouseMove(event) {
-            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
-        }
-
-        function onTouchMove(event) {
-            if (event.touches.length > 0) {
-                event.preventDefault();
-                mouseX = (event.touches[0].clientX / window.innerWidth) * 2 - 1;
-                mouseY = -(event.touches[0].clientY / window.innerHeight) * 2 + 1;
-            }
-        }
-
-        function onResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        document.getElementById('startBtn').addEventListener('click', function() {
-            if (!isRunning) {
-                initAR();
-                isRunning = true;
-                this.textContent = '⏸ Pausar';
-                document.getElementById('cameraBtn').classList.remove('hidden');
-                document.getElementById('legend').classList.remove('hidden');
-                showQRScanner();
-                animate();
-            } else {
-                isRunning = false;
-                this.textContent = '▶ Reanudar';
-            }
-        });
-
-        document.getElementById('cameraBtn').addEventListener('click', function() {
-            if (!cameraStream) {
-                startCamera();
-            }
-        });
-    </script>
+    document.getElementById('cameraBtn').addEventListener('click', function(){
+      if (!cameraStream) startCamera();
+    });
+  </script>
 </body>
 </html>
